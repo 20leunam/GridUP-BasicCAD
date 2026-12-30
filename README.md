@@ -15,7 +15,7 @@ Generador paramétrico de rejas y celosías.
 
 - Ancho, alto y fondo en mm.
 - Marco perimetral con grosor ajustable.
-- Barras verticales y horizontales: cantidad, grosor y desfase.
+- Barras verticales y horizontales: cantidad, grosor, separación y desfase.
 - Elementos decorativos: esfera, cubo, rombo, cono, cilindro y anillo, con tamaño y posición X/Y/Z.
 
 ### Piezas de revolución

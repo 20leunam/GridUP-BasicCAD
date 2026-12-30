@@ -35,8 +35,28 @@
       gh: Math.max(0.4, U.num('r-gh', 2.4)),
       offV: U.num('r-off-v', 0),
       offH: U.num('r-off-h', 0),
+      sepV: U.num('r-sep-v', 0),
+      sepH: U.num('r-sep-h', 0),
       deco: deco
     };
+  }
+
+  /* Centros de las barras a lo largo de un tramo [ini, fin].
+     sep es un offset en mm que se suma al hueco entre barras
+     (positivo separa, negativo acerca). Con sep = 0 el reparto es
+     el uniforme de siempre; el paso nunca baja del de contacto
+     (grosor de barra) para que las barras no se crucen. */
+  function centrosBarras(ini, fin, n, grosor, sep, off) {
+    const centros = [];
+    if (n <= 0) return centros;
+    const medio = (ini + fin) / 2;
+    const pasoBase = (fin - ini) / (n + 1);
+    const pasoMin = Math.min(pasoBase, grosor);
+    const paso = Math.max(pasoMin, pasoBase + sep);
+    for (let i = 0; i < n; i++) {
+      centros.push(medio + (i - (n - 1) / 2) * paso + off);
+    }
+    return centros;
   }
 
 
@@ -134,19 +154,17 @@
 
     const zA = gm > 0 ? z0 - sol : 0;
     const zB = gm > 0 ? z1 + sol : H;
-    for (let i = 0; i < cfg.nv; i++) {
-      const x = x0 + (x1 - x0) * (i + 1) / (cfg.nv + 1) + cfg.offV;
+    centrosBarras(x0, x1, cfg.nv, cfg.gv, cfg.sepV, cfg.offV).forEach((x, i) => {
       rc('barra vertical ' + (i + 1), P.caja(x, 0, (zA + zB) / 2, cfg.gv, D, zB - zA),
         x - cfg.gv / 2, x + cfg.gv / 2, zA, zB);
-    }
+    });
 
     const xA = gm > 0 ? x0 - sol : 0;
     const xB = gm > 0 ? x1 + sol : W;
-    for (let i = 0; i < cfg.nh; i++) {
-      const z = z0 + (z1 - z0) * (i + 1) / (cfg.nh + 1) + cfg.offH;
+    centrosBarras(z0, z1, cfg.nh, cfg.gh, cfg.sepH, cfg.offH).forEach((z, i) => {
       rc('barra horizontal ' + (i + 1), P.caja((xA + xB) / 2, 0, z, xB - xA, D, cfg.gh),
         xA, xB, z - cfg.gh / 2, z + cfg.gh / 2);
-    }
+    });
 
     for (let i = 0; i < cfg.deco.length; i++) {
       const d = cfg.deco[i];
@@ -250,7 +268,7 @@
     visor = new RP.Visor(document.getElementById('visor-rejas'), { sombra: false });
 
     const ids = ['r-ancho', 'r-alto', 'r-fondo', 'r-marco', 'r-marco-grosor', 'r-nv', 'r-gv',
-      'r-nh', 'r-gh', 'r-off-v', 'r-off-h'];
+      'r-nh', 'r-gh', 'r-off-v', 'r-off-h', 'r-sep-v', 'r-sep-h'];
     const diferido = U.debounce(() => actualizar(false), 130);
     ids.forEach((id) => {
       const el = document.getElementById(id);
@@ -285,8 +303,8 @@
       if (gm < 0.3) gm = 0;
       /* líneas de anclaje: centros de barras y bordes del marco */
       const ax = [0, W, gm, W - gm], az = [0, H, gm, H - gm];
-      for (let i = 0; i < cfg.nv; i++) ax.push(gm + (W - 2 * gm) * (i + 1) / (cfg.nv + 1) + cfg.offV);
-      for (let i = 0; i < cfg.nh; i++) az.push(gm + (H - 2 * gm) * (i + 1) / (cfg.nh + 1) + cfg.offH);
+      for (const x of centrosBarras(gm, W - gm, cfg.nv, cfg.gv, cfg.sepV, cfg.offV)) ax.push(x);
+      for (const z of centrosBarras(gm, H - gm, cfg.nh, cfg.gh, cfg.sepH, cfg.offH)) az.push(z);
       /* radio de imán: unos 10 px en pantalla */
       const umbral = Math.max(0.8, visor.c.dist * 0.014);
       const imanta = (v, lista) => {
